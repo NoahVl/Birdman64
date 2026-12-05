@@ -120,7 +120,58 @@ Build the iPhone app yourself:
 Then install `Birdman64.ipa` with iLoader and your Apple ID (steps in the
 guide above).
 
-**macOS:** no download yet.
+### macOS (Apple Silicon): build it yourself
+
+**Experimental, and not yet tried on a real Mac.** There is no download: you
+build the app on your own Mac with one script (free, about 15 minutes the
+first time). The app contains the compiled game code, so keep it for
+yourself; please don't share it. If something doesn't work,
+[open an issue](https://github.com/NoahVl/Birdman64/issues) with the
+Terminal output.
+
+You need a Mac with an Apple chip (M1 or newer; Intel Macs are not
+supported), macOS 11 or newer, an internet connection and about 5 GB of free
+disk space.
+
+1. Open **Terminal** (Applications › Utilities).
+2. Install Apple's command line tools: run `xcode-select --install` and
+   click **Install** in the window that appears. (If it says they are
+   already installed, go on.)
+3. Install Rust: run
+   `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, press
+   Enter to accept the defaults, then close Terminal and open it again.
+4. Download Birdman64 and build the app:
+
+   ```sh
+   git clone --recursive https://github.com/NoahVl/Birdman64
+   cd Birdman64
+   packaging/macos/build-app.sh
+   ```
+
+   The first build downloads the C compiler (zig) and takes a few minutes.
+   It ends with `Built dist/Birdman64.app`.
+5. Start it with `open dist/Birdman64.app`, or drag `Birdman64.app` from the
+   `dist` folder (`open dist` shows it in Finder) into Applications first.
+   On first start, choose your ROM file when asked
+   (see [What's a ROM?](#whats-a-rom)). If the game window doesn't appear
+   after that, quit Birdman64 (right-click its Dock icon › **Quit**) and
+   start it again: the ROM is remembered, so it goes straight to the game.
+
+Saves and settings live in `~/Library/Application Support/Birdman64`
+(Finder: **Go › Go to Folder…**). Keyboard and USB/Bluetooth gamepads use
+the same code as on Windows and Linux, so they should work the same. To
+update later, run these in the `Birdman64`
+folder, then copy the new app over the old one; your saves stay where they
+are:
+
+```sh
+git pull
+git submodule update --init
+packaging/macos/build-app.sh
+```
+
+Without the app bundle, `cargo run --release -p birdman64 -- <rom file>`
+from the `Birdman64` folder also works (files then stay in that folder).
 
 ## Quick start
 
@@ -326,8 +377,9 @@ the cache is safe: the next start just builds the game once more.
 folder holds `portable.txt` or `pw64.eep` and is writable
 (portable use, for example on a USB stick: create an empty `portable.txt`
 there; a folder like `C:\Program Files` is not writable); otherwise the
-per-user folder, `%APPDATA%\Birdman64` (Windows) or
-`$XDG_DATA_HOME/birdman64`, else `~/.local/share/birdman64` (Linux). A fresh
+per-user folder, `%APPDATA%\Birdman64` (Windows),
+`$XDG_DATA_HOME/birdman64`, else `~/.local/share/birdman64` (Linux), or
+`~/Library/Application Support/Birdman64` (macOS). A fresh
 extraction has no marker next to the exe, so it uses the per-user folder:
 updating stays a matter of unzipping the new version anywhere, and saves,
 settings and the remembered ROM carry over. The Linux AppImage always uses
@@ -408,7 +460,8 @@ briefly showing the setup screen again.
 Delete the folder you extracted, then delete the per-user folder:
 `%APPDATA%\Birdman64` and `%LOCALAPPDATA%\Birdman64` on Windows,
 `~/.local/share/birdman64` (or `$XDG_DATA_HOME/birdman64`) and
-`~/.cache/birdman64` on Linux. That removes your saves and settings too,
+`~/.cache/birdman64` on Linux, `~/Library/Application Support/Birdman64` on
+macOS (plus `Birdman64.app`). That removes your saves and settings too,
 so back up `pw64.eep` first if you want to keep them.
 
 ## Troubleshooting
@@ -471,6 +524,8 @@ You need:
   the MSVC one). No Python and no LLVM install needed.
 - Linux x86_64: `libasound2-dev`, `libudev-dev`, `libdbus-1-dev`,
   `pkg-config` and `xz-utils`.
+- macOS (Apple Silicon only): the Xcode Command Line Tools
+  (`xcode-select --install`).
 - The C compiler, zig 0.16.0 (the same one the release uses to build the game
   on players' machines): one command downloads it into `tools/zig/` and
   checks its sha256. Or point `PW64_ZIG` at your own zig 0.16.0.
@@ -485,7 +540,9 @@ cargo run --release -p birdman64
 ```
 
 Pass your ROM path as the argument, drop it next to the exe, or let the
-first-run picker find it. macOS is not supported.
+first-run picker find it. On a Mac, `packaging/macos/build-app.sh` does all
+of this and wraps the result in `dist/Birdman64.app` (see
+[macOS](#macos-apple-silicon-build-it-yourself)).
 
 ## Developing
 

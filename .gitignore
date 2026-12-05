@@ -1,5 +1,7 @@
 # Build output
 /target/
+# macOS self-built app (packaging/macos/build-app.sh; contains the game code)
+/dist/
 
 # NEVER commit copyrighted game data (see CONTRIBUTING.md)
 /rom/

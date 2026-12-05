@@ -17,7 +17,9 @@
 //!    into a new folder keeps saves, settings and the remembered ROM.
 //! 4. Per-user fallback: `%APPDATA%\Birdman64` (Windows) /
 //!    `$XDG_DATA_HOME/birdman64`, else `$HOME/.local/share/birdman64`
-//!    (Linux), created when missing.
+//!    (Linux) / `~/Library/Application Support/Birdman64` (macOS), created
+//!    when missing. (Rule 2 is why the macOS app bundle is assembled outside
+//!    `target/`: a double-clicked app's cwd is `/`.)
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -51,6 +53,7 @@ pub fn data_dir() -> &'static Path {
 /// saves otherwise followed the cwd). Pure, so tests can pin the rule
 /// without touching the environment.
 #[cfg(any(not(windows), feature = "first-run"))]
+#[cfg_attr(target_os = "macos", allow(dead_code))] // macOS data dir isn't XDG
 fn xdg_or_default(value: Option<PathBuf>, default: Option<PathBuf>) -> Option<PathBuf> {
     value.filter(|d| d.is_absolute()).or(default)
 }
@@ -103,7 +106,9 @@ pub fn open_in_file_manager(dir: &Path) {
     }
     #[cfg(windows)]
     let opened = std::process::Command::new("explorer").arg(dir).spawn();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let opened = std::process::Command::new("open").arg(dir).spawn();
+    #[cfg(not(any(windows, target_os = "macos")))]
     let opened = std::process::Command::new("xdg-open").arg(dir).spawn();
     if let Err(e) = opened {
         eprintln!("error: could not open {}: {e}", dir.display());
@@ -373,7 +378,16 @@ fn documents_dir() -> Option<PathBuf> {
         .map(|s| PathBuf::from(s.to_string()))
 }
 
-#[cfg(not(windows))]
+/// macOS: `~/Library/Application Support/Birdman64`, where Mac apps keep
+/// their data (not XDG). None without `$HOME`, as on Linux.
+#[cfg(target_os = "macos")]
+fn per_user_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .map(|h| PathBuf::from(h).join("Library/Application Support/Birdman64"))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn per_user_dir() -> Option<PathBuf> {
     // XDG base spec: only an absolute $XDG_DATA_HOME overrides the
     // default; empty or relative falls back to $HOME, so the saves never

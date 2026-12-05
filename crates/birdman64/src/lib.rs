@@ -87,7 +87,11 @@ pub fn version_line() -> String {
 pub fn desktop_main() {
     // `--version` / `-V` as the first CLI argument: print and exit before
     // anything else (that argument is otherwise the ROM path).
-    let first = std::env::args_os().nth(1);
+    // macOS: Finder may launch an app bundle with a `-psn_0_<n>` process
+    // serial argument; it is not a ROM path.
+    let first = std::env::args_os()
+        .nth(1)
+        .filter(|a| !(cfg!(target_os = "macos") && a.to_string_lossy().starts_with("-psn_")));
     if first.as_deref() == Some(std::ffi::OsStr::new("--version"))
         || first.as_deref() == Some(std::ffi::OsStr::new("-V"))
     {
@@ -103,7 +107,7 @@ pub fn desktop_main() {
         }
         return;
     }
-    let rom_arg = std::env::args_os().nth(1).map(std::path::PathBuf::from);
+    let rom_arg = first.clone().map(std::path::PathBuf::from);
     start(first.as_deref(), rom_arg);
 }
 

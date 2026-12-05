@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Your own SDL2 controller mappings: put them in `gamecontrollerdb.txt` in
   the data folder (or `SDL_GAMECONTROLLERCONFIG`). GUIDs from newer SDL tools
   are matched too.
+- macOS (Apple Silicon, experimental): build `Birdman64.app` yourself with
+  one script, `packaging/macos/build-app.sh` (steps in the README). Saves and
+  settings go to `~/Library/Application Support/Birdman64`.
 
 ### Fixed
 

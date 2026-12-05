@@ -119,6 +119,11 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: tests
         run: cargo test --workspace --no-fail-fast
+      # The self-build app script players use (README "macOS"); debug, so it
+      # reuses the build above. Ends with `--version` from inside the bundle.
+      # Never uploaded: the app has the game C linked in.
+      - name: Birdman64.app (packaging/macos/build-app.sh)
+        run: bash packaging/macos/build-app.sh --debug
 
   # Android arm64 (docs/notes/android.md): compile + clippy only, no device
   # tests and no APK signing yet. The decomp C is built by zig as on every
