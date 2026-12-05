@@ -2179,9 +2179,14 @@ pub fn spawn() {
                             }
                         }
                         // A binding capture can't use a button gilrs can't
-                        // name: the Controls page points to Controller setup.
+                        // name: on a pad nothing identifies, the Controls
+                        // page points to Controller setup. A known pad's
+                        // extra or raw-read buttons (touchpad, the NSO N64
+                        // C buttons on Windows) are just ignored, as before.
                         gilrs::EventType::ButtonPressed(Button::Unknown, _)
-                            if PAD_CAPTURE.load(Ordering::Relaxed) =>
+                            if PAD_CAPTURE.load(Ordering::Relaxed)
+                                && generic::status(&gilrs.gamepad(ev.id))
+                                    == generic::Status::Unrecognised =>
                         {
                             UNKNOWN_PRESSED.store(true, Ordering::Relaxed);
                             active_pad_pressed(&gilrs, ev.id);
