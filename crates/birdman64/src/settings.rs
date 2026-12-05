@@ -1327,6 +1327,15 @@ impl Overlay {
         };
         if let Some(t) = input::trigger::take_capture() {
             self.end_trigger_capture();
+            if !t.capturable() {
+                let family = input::active_pad().map_or(input::PadFamily::Generic, |p| p.family);
+                self.capture_error = Some(format!(
+                    "{} on its own can't open settings: the game and this menu need it. \
+                     Pick another button, or hold two or three together.",
+                    t.label(family)
+                ));
+                return;
+            }
             if let Err(e) = input::set_pad_trigger(t) {
                 self.capture_error = Some(format!("Applied until you quit, but not saved: {e}"));
             }

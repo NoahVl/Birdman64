@@ -86,6 +86,18 @@ impl PadTrigger {
         }
     }
 
+    /// Can the Controls page capture set this? A single A (South), B (East)
+    /// or Start would leave the game bindings, and A is the only pad button
+    /// that confirms a settings row, so the pad couldn't undo it. Combinations
+    /// reserve nothing and are always fine. (`pw64.toml` still takes any
+    /// button, as before.)
+    pub fn capturable(&self) -> bool {
+        !matches!(
+            self,
+            PadTrigger::One(Button::South | Button::East | Button::Start)
+        )
+    }
+
     /// The button kept out of the game bindings: only a single-button
     /// trigger reserves one.
     pub fn reserved(&self) -> Option<Button> {
@@ -316,6 +328,13 @@ mod tests {
         assert_eq!(PadTrigger::parse(&chord.to_config()), Some(chord.clone()));
         assert_eq!(chord.reserved(), None, "a combination reserves nothing");
         assert_eq!(PadTrigger::default().reserved(), Some(Button::Select));
+        // The capture refuses a lone A / B / Start (the pad couldn't undo A).
+        assert!(PadTrigger::default().capturable());
+        assert!(chord.capturable());
+        assert!(PadTrigger::Chord(vec![Button::South, Button::East]).capturable());
+        for b in [Button::South, Button::East, Button::Start] {
+            assert!(!PadTrigger::One(b).capturable(), "{b:?}");
+        }
         for bad in [
             "",
             "Select+",

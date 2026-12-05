@@ -195,8 +195,13 @@ pub(crate) fn parse_chord(s: &str) -> Option<Vec<RawInput>> {
     let mut parts = Vec::new();
     let mut start = 0;
     for i in 0..b.len() {
+        // The byte first: after an ASCII '+' the next index is always a char
+        // boundary, so the slice can't split a multi-byte character.
+        if b[i] != b'+' {
+            continue;
+        }
         let next = s[i + 1..].trim_start().as_bytes().first();
-        if b[i] == b'+' && next.is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
+        if next.is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
             parts.push(&s[start..i]);
             start = i + 1;
         }
@@ -800,6 +805,10 @@ mod tests {
             "KEY(1)+KEY(1)",
             "KEY(1)+x",
             "KEY(1)+KEY(2)+KEY(3)+KEY(4)",
+            // Non-ASCII text is rejected, not a panic (slicing mid-char).
+            "KEY(296)é",
+            "é+KEY(1)",
+            "KEY(1)+ü",
         ] {
             assert_eq!(parse_chord(bad), None, "{bad:?}");
         }
