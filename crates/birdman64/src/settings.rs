@@ -1486,7 +1486,11 @@ impl Overlay {
     /// A Remove row: the pad's model goes back to the controller bindings.
     fn remove_setup(&mut self, i: usize) {
         let pads = input::generic::diagnostics();
-        let Some(p) = pads.get(i) else { return };
+        // The list may have changed since the row was built: only a pad that
+        // still has a custom setup can be the one meant.
+        let Some(p) = pads.get(i).filter(|p| p.custom) else {
+            return;
+        };
         self.setup_status = Some(match input::generic::set_profile(&p.guid, None) {
             Ok(()) => (
                 format!("Removed. {} uses the controller bindings again.", p.name),
@@ -2548,7 +2552,7 @@ impl Overlay {
         // U5: one weak, wrapped help line for the selected row, above the
         // footer.
         ui.add_space(4.0);
-        ui.weak(egui::RichText::new(help(rows[self.sel])).size(14.0));
+        ui.weak(egui::RichText::new(rows.get(self.sel).map_or("", |&r| help(r))).size(14.0));
         // Footer (U1): how to navigate, then the version line.
         ui.add_space(6.0);
         ui.weak(
@@ -3075,10 +3079,15 @@ impl Overlay {
         // natural combination).
         self.revert_confirm();
         let rows = self.rows();
+        // The Controller setup rows follow the live pad list (a pad unplugged
+        // since the last frame drops its Remove row): never index past it.
+        let Some(&row) = rows.get(self.sel) else {
+            return;
+        };
         // A click (mouse) can land on any row while a capture runs; only a
         // Bind row replaces the capture, everything else ends it first.
         let capturing = self.capture.is_some() || self.p2_capture.is_some();
-        let is_bind = matches!(rows[self.sel], Row::Bind(..) | Row::P2Assign);
+        let is_bind = matches!(row, Row::Bind(..) | Row::P2Assign);
         if capturing && !is_bind {
             self.end_capture();
             self.end_p2_capture();
@@ -3088,20 +3097,20 @@ impl Overlay {
         self.end_trigger_capture();
         // The guided setup: its own row skips a step (a click), any other
         // row stops it.
-        if self.wizard.is_some() && rows[self.sel] != Row::SetupStart {
+        if self.wizard.is_some() && row != Row::SetupStart {
             self.stop_wizard(true);
         }
         // Confirming anything but Quit disarms the Quit row (U3).
-        if rows[self.sel] != Row::Quit {
+        if row != Row::Quit {
             self.quit_armed = None;
         }
-        if rows[self.sel] != Row::UnlockAll {
+        if row != Row::UnlockAll {
             self.unlock_armed = None;
         }
-        if rows[self.sel] != Row::RestoreUnlock {
+        if row != Row::RestoreUnlock {
             self.restore_armed = None;
         }
-        match rows[self.sel] {
+        match row {
             Row::Opt(o) => match o {
                 Opt::DisplayMode => self.apply_display_mode = true,
                 Opt::Resolution => self.apply_res = true,
@@ -3133,7 +3142,7 @@ impl Overlay {
             // U15: the save/data folder in the OS file manager.
             Row::OpenSaveFolder => crate::paths::open_in_file_manager(crate::paths::data_dir()),
             Row::ExportSave | Row::ImportSave => {
-                let kind = if rows[self.sel] == Row::ExportSave {
+                let kind = if row == Row::ExportSave {
                     crate::save_transfer::Kind::Export
                 } else {
                     crate::save_transfer::Kind::Import
@@ -3241,8 +3250,10 @@ impl Overlay {
     /// Steps the selected value by `d` (±1). `wrap`: cycle past the ends
     /// (confirm); otherwise stop there (left / right).
     fn change(&mut self, d: i32, wrap: bool) {
-        let rows = self.rows();
-        match rows[self.sel] {
+        let Some(&row) = self.rows().get(self.sel) else {
+            return;
+        };
+        match row {
             Row::Opt(o) => match o {
                 Opt::Msaa => self.msaa = step(&MSAA_STEPS, self.msaa, d, wrap),
                 Opt::Scale => self.scale = step(&SCALE_STEPS, self.scale, d, wrap),

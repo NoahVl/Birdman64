@@ -50,11 +50,24 @@ pub fn mappings_info() -> Option<MappingsInfo> {
         .clone()
 }
 
+/// Is `(guid, name)` one of the user's loaded mappings? Checked in place:
+/// `status` runs per pad on every poll while the setup page is open, and the
+/// user's file can hold a whole community DB.
+fn is_user_mapping(guid: &str, name: &str) -> bool {
+    MAPPINGS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .is_some_and(|m| m.loaded.iter().any(|(g, n)| g == guid && n == name))
+}
+
 /// gilrs with the user's mappings: `gamecontrollerdb.txt` from the data
-/// folder, then `SDL_GAMECONTROLLERCONFIG` (both normalised by `sdl_map`;
-/// gilrs's own reading of the variable is turned off for that). gilrs adds
-/// its bundled DB after these, so for a GUID the bundled DB knows, its
-/// mapping wins: a custom setup is the way to override one.
+/// folder, then `SDL_GAMECONTROLLERCONFIG` (both normalised by `sdl_map`).
+/// gilrs adds its bundled DB after these, so for a GUID the bundled DB
+/// knows, its mapping wins over the file: a custom setup is the way to
+/// override one. gilrs's own reading of the variable stays on: it runs after
+/// the bundled DB, so the variable (which Steam sets) still overrides it for
+/// the GUIDs it names verbatim, as before the file existed.
 // gilrs's own error type (as `Gilrs::new`, which allows the same lint).
 #[allow(clippy::result_large_err)]
 pub fn build_gilrs() -> Result<Gilrs, gilrs::Error> {
@@ -87,7 +100,7 @@ pub fn build_gilrs() -> Result<Gilrs, gilrs::Error> {
             all.loaded.len()
         );
     }
-    let mut b = gilrs::GilrsBuilder::new().add_env_mappings(false);
+    let mut b = gilrs::GilrsBuilder::new();
     if !all.text.is_empty() {
         b = b.add_mappings(&all.text);
     }
@@ -437,8 +450,7 @@ pub fn status(g: &gilrs::Gamepad) -> Status {
         gilrs::MappingSource::SdlMappings => {
             let name = g.map_name().unwrap_or(g.name()).to_string();
             let id = guid(g);
-            let user = mappings_info()
-                .is_some_and(|m| m.loaded.iter().any(|(gd, n)| *gd == id && *n == name));
+            let user = is_user_mapping(&id, &name);
             Status::Mapped { name, user }
         }
         // gilrs drops default-mapping entries the device lacks: no South
