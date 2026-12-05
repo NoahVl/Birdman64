@@ -90,12 +90,12 @@ jobs:
       - name: tests
         run: cargo test --workspace
 
-  # macOS arm64 (macos-14): the native Darwin test bed for the macOS/iOS
+  # macOS arm64 (macos-15): the native Darwin test bed for the macOS/iOS
   # platform code. Same zig + clippy + tests as the Linux job, no extra
   # packages. continue-on-error while the Darwin port is new.
   macos:
     name: macOS arm64 · fmt, clippy, tests
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -198,14 +198,14 @@ jobs:
           name: Birdman64-android-arm64-debugsigned
           path: target/android-apk/Birdman64-android-arm64-debugsigned.apk
 
-  # iOS arm64 (macos-14): clippy for the device target, then the ipa builds
+  # iOS arm64 (macos-15): clippy for the device target, then the ipa builds
   # (device + simulator) and a simulator smoke run: the app must reach the
   # ROM screen without a ROM and leave a screenshot of it. The builds have
   # the game C linked in, so they are checks only, never uploaded.
   # continue-on-error while the iOS port is new.
   ios:
     name: iOS arm64 · clippy, ipa, simulator smoke
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: true
     timeout-minutes: 45
     steps:
